@@ -1,293 +1,302 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Zeynel Oto - Sesli Teklif Asistanı</title>
-  <style>
-    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-    body { background-color: #121212; color: #ffffff; padding: 20px; display: flex; justify-content: center; margin: 0; }
-    .container { width: 100%; max-width: 650px; background: #1e1e1e; padding: 25px; border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
-    h2 { margin-top: 0; text-align: center; color: #60a5fa; }
-    
-    .input-group { margin-bottom: 15px; }
-    label { font-size: 0.85rem; color: #aaa; display: block; margin-bottom: 5px; }
-    input[type="password"], input[type="text"] { width: 100%; padding: 12px; background: #2a2a2a; border: 1px solid #444; color: #fff; border-radius: 8px; font-size: 0.95rem; }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zeynel Oto - Sesli Fiyat Asistanı</title>
+    <style>
+        :root {
+            --primary: #0056b3;
+            --bg-color: #f4f7f6;
+            --text-color: #333;
+            --box-bg: #fff;
+        }
 
-    .mic-btn {
-      width: 90px; height: 90px; border-radius: 50%; border: none;
-      background: #2563eb; color: white; font-size: 2rem; cursor: pointer;
-      margin: 15px auto; display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4); transition: 0.2s;
-    }
-    .mic-btn.listening { background: #dc2626; animation: pulse 1.2s infinite; }
-    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
 
-    .status { text-align: center; font-size: 0.85rem; color: #9ca3af; height: 20px; margin-bottom: 10px; }
-    textarea { width: 100%; height: 90px; background: #2a2a2a; border: 1px solid #444; border-radius: 8px; color: #fff; padding: 10px; resize: none; font-size: 0.95rem; }
-    
-    .btn-submit {
-      width: 100%; padding: 14px; background: #16a34a; border: none; border-radius: 8px;
-      color: white; font-weight: bold; font-size: 1rem; cursor: pointer; margin-top: 10px;
-    }
-    .btn-submit:disabled { background: #374151; cursor: not-allowed; }
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: var(--box-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
 
-    #invoiceArea {
-      display: none; background: #ffffff; color: #000000; padding: 30px;
-      border-radius: 8px; margin-top: 25px; box-shadow: 0 0 15px rgba(255,255,255,0.2);
-    }
-    .invoice-header { display: flex; justify-content: space-between; border-bottom: 2px solid #2563eb; padding-bottom: 15px; margin-bottom: 20px; }
-    .shop-title { font-size: 1.4rem; font-weight: bold; color: #1e3a8a; }
-    .invoice-date { font-size: 0.85rem; color: #666; text-align: right; }
-    
-    table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-    th { background: #f1f5f9; text-align: left; padding: 10px; font-size: 0.8rem; border-bottom: 1px solid #cbd5e1; }
-    td { padding: 10px; font-size: 0.85rem; border-bottom: 1px solid #e2e8f0; }
-    .text-center { text-align: center; }
-    .text-right { text-align: right; }
-    
-    .summary-box { width: 60%; margin-left: auto; margin-top: 10px; font-size: 0.9rem; }
-    .summary-row { display: flex; justify-content: space-between; padding: 4px 0; }
-    .summary-row.grand-total { font-weight: bold; font-size: 1.1rem; border-top: 2px solid #000; padding-top: 8px; color: #1e3a8a; }
-    .vat-inclusive-row { display: flex; justify-content: flex-end; gap: 4px; font-size: 0.78rem; color: #666; margin-top: 2px; }
+        h2 {
+            text-align: center;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 20px;
+        }
 
-    .action-buttons { display: flex; gap: 10px; margin-top: 20px; }
-    .btn-print { flex: 1; padding: 12px; background: #2563eb; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
-    .btn-whatsapp { flex: 1; padding: 12px; background: #25d366; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; text-decoration: none; text-align: center; display: block; }
-    
-    .signature-area { display: none; }
+        .mic-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: white;
+            background-color: var(--primary);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,86,179,0.3);
+        }
 
-    /* PROFESYONEL PDF / YAZDIRMA AYARLARI */
-    @media print {
-      body { background: white; padding: 0; margin: 0; }
-      .container { background: white; box-shadow: none; padding: 0; max-width: 100%; }
-      .container > *:not(#invoiceArea) { display: none; }
-      #invoiceArea { display: block; position: static; padding: 20px; width: 100%; }
-      .shop-title { color: #1e3a8a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 1.8rem; }
-      th { background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-weight: bold; }
-      .summary-box { border: 1px solid #ccc; padding: 15px; border-radius: 8px; margin-top: 30px; }
-      .action-buttons { display: none; }
-      
-      .signature-area { display: flex; justify-content: space-between; margin-top: 80px; }
-      .signature-box { width: 40%; text-align: center; border-top: 1px solid #000; padding-top: 10px; font-weight: bold; font-size: 0.95rem; }
-    }
-  </style>
+        .mic-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Mikrofon dinlerken yanıp sönme efekti */
+        .recording {
+            background-color: #dc3545 !important;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(220, 53, 69, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+        }
+
+        .status-text {
+            text-align: center;
+            margin-top: 15px;
+            font-weight: 500;
+            color: #555;
+            min-height: 24px;
+        }
+
+        .raw-text-box {
+            background: #e9ecef;
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-style: italic;
+            min-height: 20px;
+            font-size: 0.95em;
+        }
+
+        table {
+            width: 100%;
+            margin-top: 25px;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+        }
+
+        .totals {
+            margin-top: 20px;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .totals div {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 1.05em;
+        }
+
+        .grand-total {
+            font-size: 1.3em !important;
+            font-weight: bold;
+            color: var(--primary);
+            border-top: 2px solid #ddd;
+            padding-top: 10px;
+            margin-top: 10px;
+        }
+
+        .info-note {
+            font-size: 0.8em;
+            color: #888;
+            margin-top: 20px;
+            text-align: center;
+        }
+    </style>
 </head>
 <body>
 
-  <div class="container">
-    <h2>🎙️ Sesli Teklif Asistanı</h2>
+<div class="container">
+    <h2>Zeynel Oto Asistan</h2>
+    <div class="subtitle">Sesli Fiyat Teklifi Oluşturucu</div>
 
-    <div class="input-group">
-      <label for="apiKey">Gemini API Anahtarı:</label>
-      <input type="password" id="apiKey" placeholder="AI Studio'dan aldığınız AIzaSy... anahtarını girin...">
-    </div>
+    <button id="micBtn" class="mic-btn">🎤 Sesli Komut Dinle</button>
+    
+    <div class="status-text" id="status">Komut vermek için butona basın.</div>
+    
+    <div style="margin-top: 15px; font-weight: bold;">Algılanan Ses:</div>
+    <div class="raw-text-box" id="rawText">...</div>
 
-    <button id="micBtn" class="mic-btn">🎙️</button>
-    <div id="statusText" class="status">Mikrofon hazır</div>
-
-    <div class="input-group">
-      <label for="rawInput">Metin (Sesli Konuşma veya Elle Giriş):</label>
-      <textarea id="rawInput" placeholder="Örn: ön balata 1500, 2 adet rot başı tanesi 400, işçilik 500"></textarea>
-    </div>
-
-    <button id="processBtn" class="btn-submit">Yapay Zekaya Gönder ve Teklif Oluştur</button>
-
-    <div id="invoiceArea">
-      <div class="invoice-header">
-        <div>
-          <div class="shop-title">ZEYNEL OTO FORD ÖZEL SERVİSİ</div>
-          <div style="font-size: 0.8rem; color: #555;">Ford Bakım, Onarım ve Yedek Parça</div>
-        </div>
-        <div class="invoice-date">
-          <div><strong>Tarih:</strong> <span id="docDate"></span></div>
-          <div><strong>Teklif No:</strong> #<span id="docNo"></span></div>
-        </div>
-      </div>
-
-      <table>
+    <table id="quoteTable">
         <thead>
-          <tr>
-            <th>AÇIKLAMA / PARÇA</th>
-            <th class="text-center">MİKTAR</th>
-            <th class="text-right">BİRİM FİYAT</th>
-            <th class="text-right">TOPLAM</th>
-          </tr>
-        </thead>
-        <tbody id="invoiceItems"></tbody>
-      </table>
-
-      <div class="summary-box">
-        <div class="summary-row"><span>Ara Toplam:</span> <span id="subTotal">0 ₺</span></div>
-        <div class="summary-row"><span>KDV (%20):</span> <span id="vatTotal">0 ₺</span></div>
-        <div class="summary-row grand-total"><span>Genel Toplam (KDV Hariç):</span> <span id="grandTotal">0 ₺</span></div>
-        <div class="vat-inclusive-row"><span>(KDV Dahil Toplam:</span> <span id="vatInclusiveTotal">0 ₺</span><span>)</span></div>
-      </div>
-
-      <div class="signature-area">
-        <div class="signature-box">Müşteri İmzası</div>
-        <div class="signature-box">Zeynel Oto Yetkilisi</div>
-      </div>
-
-      <div class="action-buttons">
-        <button onclick="window.print()" class="btn-print">🖨️ YAZDIR / PDF İNDİR</button>
-        <a id="waBtn" target="_blank" class="btn-whatsapp">📲 WHATSAPP İLE GÖNDER</a>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const micBtn = document.getElementById('micBtn');
-    const statusText = document.getElementById('statusText');
-    const rawInput = document.getElementById('rawInput');
-    const processBtn = document.getElementById('processBtn');
-    const apiKeyInput = document.getElementById('apiKey');
-    const invoiceArea = document.getElementById('invoiceArea');
-
-    let isListeningManually = false;
-    let baseText = '';
-
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechRecognition) {
-      const recognition = new SpeechRecognition();
-      recognition.lang = 'tr-TR';
-      recognition.continuous = true;
-      recognition.interimResults = false;
-
-      recognition.onstart = () => {
-        micBtn.classList.add('listening');
-        statusText.innerText = 'Dinliyor... (Durdurmak için butona bas)';
-      };
-
-      recognition.onend = () => {
-        if (isListeningManually) {
-          baseText = rawInput.value;
-          try {
-            recognition.start();
-          } catch (e) {
-            console.error('Mikrofon tekrar başlatılamadı:', e);
-          }
-        } else {
-          micBtn.classList.remove('listening');
-          statusText.innerText = 'Mikrofon kapandı';
-        }
-      };
-
-      recognition.onresult = (e) => {
-        let sessionText = '';
-        for (let i = 0; i < e.results.length; i++) {
-          sessionText += e.results[i][0].transcript + ' ';
-        }
-        const fullText = (baseText ? baseText + ' ' : '') + sessionText;
-        rawInput.value = fullText.trim();
-      };
-
-      micBtn.addEventListener('click', () => {
-        if (isListeningManually) {
-          isListeningManually = false;
-          recognition.stop();
-        } else {
-          isListeningManually = true;
-          baseText = rawInput.value;
-          recognition.start();
-        }
-      });
-    } else {
-      statusText.innerText = 'Ses tanıma desteklenmiyor, metin kutusunu kullanabilirsiniz.';
-      micBtn.disabled = true;
-    }
-
-    processBtn.addEventListener('click', async () => {
-      const apiKey = apiKeyInput.value.trim();
-      const userText = rawInput.value.trim();
-
-      if (!apiKey) return alert('Lütfen geçerli bir Gemini API Anahtarı girin!');
-      if (!userText) return alert('Lütfen bir şeyler söyleyin veya yazın!');
-
-      processBtn.disabled = true;
-      processBtn.innerText = 'Yapay Zeka Çözümlüyor...';
-
-      // YENİ AKILLI KOMUT: Yanlış anlaşılan kelimeleri oto sanayi jargonuna göre toparlar, TİP sormaz.
-      const systemPrompt = `Sen profesyonel bir oto sanayi asistanısın. Görevin, ses tanıma sisteminden gelen bozuk, hatalı veya eksik metinleri kusursuz bir faturaya çevirmektir.
-
-Kurallar:
-1. Söyleneni Anla: Ses motorunun yanlış duyduğu kelimeleri oto tamir jargonuna göre düzelt (Örn: "ön balada" -> Ön Balata, "tirger" -> Triger).
-2. Sadece İsim: Parça isimlerini kısa ve net yaz. Ekstra açıklama veya gereksiz takı ekleme.
-3. İşçilik: Tüm montaj, onarım ve el emeği ifadelerini sadece "Mekanik İşçilik" olarak adlandır.
-4. Miktar: Miktar belirtilmemişse standart 1 kabul et.
-
-Çıktı SADECE şu JSON formatında olmalıdır:
-{
-  "kalemler": [
-    {"ad": "Ön Balata", "miktar": 1, "birim_fiyat": 1500, "toplam_fiyat": 1500},
-    {"ad": "Rot Başı", "miktar": 2, "birim_fiyat": 400, "toplam_fiyat": 800},
-    {"ad": "Mekanik İşçilik", "miktar": 1, "birim_fiyat": 500, "toplam_fiyat": 500}
-  ]
-}`;
-
-      try {
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${apiKey}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: `${systemPrompt}\n\nKullanıcı Metni: "${userText}"` }] }] })
-        });
-
-        if (!response.ok) {
-          const errData = await response.json();
-          alert('API Hatası (' + response.status + '): ' + (errData.error?.message || response.statusText));
-          return;
-        }
-
-        const data = await response.json();
-        let aiText = data.candidates[0].content.parts[0].text;
-        aiText = aiText.replace(/```json/g, '').replace(/```/g, '').trim();
-        const parsed = JSON.parse(aiText);
-
-        document.getElementById('docDate').innerText = new Date().toLocaleDateString('tr-TR');
-        document.getElementById('docNo').innerText = Math.floor(1000 + Math.random() * 9000);
-
-        // İŞÇİLİĞİ EN ALTA SABİTLEME
-        parsed.kalemler.sort((a, b) => {
-          if (a.ad === 'Mekanik İşçilik') return 1;
-          if (b.ad === 'Mekanik İşçilik') return -1;
-          return 0;
-        });
-
-        const tbody = document.getElementById('invoiceItems');
-        tbody.innerHTML = '';
-        let subTotal = 0;
-
-        parsed.kalemler.forEach(item => {
-          subTotal += item.toplam_fiyat;
-          tbody.innerHTML += `
             <tr>
-              <td><strong>${item.ad}</strong></td>
-              <td class="text-center">${item.miktar} Adet</td>
-              <td class="text-right">${item.birim_fiyat.toLocaleString('tr-TR')} ₺</td>
-              <td class="text-right">${item.toplam_fiyat.toLocaleString('tr-TR')} ₺</td>
+                <th>İşlem / Parça</th>
+                <th style="text-align: right;">Fiyat</th>
             </tr>
-          `;
+        </thead>
+        <tbody>
+            <!-- Satırlar buraya JS ile eklenecek -->
+        </tbody>
+    </table>
+
+    <div class="totals">
+        <div>
+            <span>Ara Toplam:</span>
+            <span id="subTotal">0.00 TL</span>
+        </div>
+        <div>
+            <span>KDV (%20):</span>
+            <span id="kdvTotal">0.00 TL</span>
+        </div>
+        <div class="grand-total">
+            <span>Genel Toplam:</span>
+            <span id="grandTotal">0.00 TL</span>
+        </div>
+    </div>
+    
+    <div class="info-note">
+        İpucu: "Triger seti 3000 lira, yağ bakımı 2000 lira" şeklinde konuşun.
+    </div>
+</div>
+
+<script>
+    const btn = document.getElementById('micBtn');
+    const statusText = document.getElementById('status');
+    const rawText = document.getElementById('rawText');
+    const tableBody = document.querySelector('#quoteTable tbody');
+    
+    const subTotalEl = document.getElementById('subTotal');
+    const kdvTotalEl = document.getElementById('kdvTotal');
+    const grandTotalEl = document.getElementById('grandTotal');
+
+    // Tarayıcı uyumluluğu kontrolü
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    
+    if (!SpeechRecognition) {
+        statusText.textContent = "Hata: Cihazınız veya tarayıcınız ses tanımayı desteklemiyor.";
+        statusText.style.color = "red";
+    } else {
+        const recognition = new SpeechRecognition();
+        
+        // KRİTİK AYARLAR - ÇEVİRİ YANLIŞLARINI ÇÖZEN KISIM
+        recognition.lang = 'tr-TR'; // Kesinlikle Türkçe algıla
+        recognition.interimResults = false; // Parça parça değil, cümleyi bitirince bütün olarak al
+        recognition.maxAlternatives = 1; // Tahmin sayısını 1'e düşürerek saçmalamasını engelle
+        recognition.continuous = false; // Tek bir konuşma bloğu alıp durdur
+
+        btn.addEventListener('click', () => {
+            try {
+                recognition.start();
+                btn.textContent = "🎙️ Dinleniyor...";
+                btn.classList.add('recording');
+                statusText.textContent = "Konuşun... (Cümleniz bitince otomatik hesaplar)";
+                statusText.style.color = "#555";
+            } catch (error) {
+                // Eğer zaten dinliyorsa ve tekrar basılırsa çökmeyi engelle
+                console.log("Mikrofon zaten açık.");
+            }
         });
 
-        const vat = subTotal * 0.20;
-        const grandTotalVatInclusive = subTotal + vat;
+        // Ses başarıyla metne çevrildiğinde
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            rawText.textContent = transcript;
+            parseQuote(transcript);
+        };
 
-        document.getElementById('subTotal').innerText = `${subTotal.toLocaleString('tr-TR')} ₺`;
-        document.getElementById('vatTotal').innerText = `${vat.toLocaleString('tr-TR')} ₺`;
-        document.getElementById('grandTotal').innerText = `${subTotal.toLocaleString('tr-TR')} ₺`;
-        document.getElementById('vatInclusiveTotal').innerText = `${grandTotalVatInclusive.toLocaleString('tr-TR')} ₺`;
+        // Konuşma bittiğinde butonu eski haline getir
+        recognition.onspeechend = () => {
+            recognition.stop();
+            resetButton();
+        };
 
-        const waText = encodeURIComponent(`Merhaba, aracınız için hazırlanan teklif özeti:\nToplam Tutar (KDV Hariç): ${subTotal.toLocaleString('tr-TR')} ₺\nKDV Dahil Toplam: ${grandTotalVatInclusive.toLocaleString('tr-TR')} ₺`);
-        document.getElementById('waBtn').href = `https://wa.me/?text=${waText}`;
+        // Hata durumunda
+        recognition.onerror = (event) => {
+            statusText.textContent = "Bir hata oluştu: " + event.error;
+            statusText.style.color = "red";
+            resetButton();
+        };
 
-        invoiceArea.style.display = 'block';
-      } catch (err) {
-        alert('İşlem Hatası: ' + err.message);
-      } finally {
-        processBtn.disabled = false;
-        processBtn.innerText = 'Yapay Zekaya Gönder ve Teklif Oluştur';
-      }
-    });
-  </script>
+        function resetButton() {
+            btn.textContent = "🎤 Yeni Sesli Komut";
+            btn.classList.remove('recording');
+        }
+
+        // Metni ayrıştırıp tabloya döken akıllı fonksiyon
+        function parseQuote(text) {
+            let total = 0;
+            tableBody.innerHTML = '';
+            
+            // "Parça adı X lira" veya "Parça adı X tl" yapısını çözen regex algoritması
+            const regex = /(.*?)\s(\d+)\s?(lira|tl)/gi;
+            let match;
+            let found = false;
+            
+            while ((match = regex.exec(text)) !== null) {
+                found = true;
+                
+                // Cümle başındaki "ve", "bir de", "ayrıca" gibi kelimeleri temizle
+                let item = match[1].trim().replace(/^(ve|ayrıca|bir de|sonra)\s+/i, '');
+                item = item.charAt(0).toUpperCase() + item.slice(1); // İlk harfi büyüt
+                
+                let price = parseFloat(match[2]);
+                total += price;
+                
+                let tr = document.createElement('tr');
+                tr.innerHTML = `<td>${item}</td><td style="text-align: right;">${price.toFixed(2)} TL</td>`;
+                tableBody.appendChild(tr);
+            }
+            
+            // Eğer düzgün bir fiyat algoritması yakalayamazsa metni direkt ekle
+            if(!found) {
+               let tr = document.createElement('tr');
+               tr.innerHTML = `<td>${text}</td><td style="text-align: right;">-</td>`;
+               tableBody.appendChild(tr);
+               statusText.textContent = "Fiyatlar tam anlaşılamadı, işlem manuel kontrol gerektiriyor.";
+               statusText.style.color = "#d35400";
+            } else {
+               statusText.textContent = "Teklif başarıyla hesaplandı!";
+               statusText.style.color = "green";
+            }
+
+            // KDV ve Toplam Hesaplamaları (%20 KDV varsayımıyla)
+            const kdv = total * 0.20; 
+            const grandTotal = total + kdv;
+
+            subTotalEl.textContent = total.toFixed(2) + " TL";
+            kdvTotalEl.textContent = kdv.toFixed(2) + " TL";
+            grandTotalEl.textContent = grandTotal.toFixed(2) + " TL";
+        }
+    }
+</script>
+
 </body>
 </html>
