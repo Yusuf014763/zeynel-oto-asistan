@@ -18,10 +18,10 @@
       width: 90px; height: 90px; border-radius: 50%; border: none;
       background: #2563eb; color: white; font-size: 2rem; cursor: pointer;
       margin: 15px auto; display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4); transition: 0.2s;
+      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4); transition: 0.1s;
+      user-select: none; -webkit-user-select: none;
     }
-    .mic-btn.listening { background: #dc2626; animation: pulse 1.2s infinite; }
-    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
+    .mic-btn.listening { background: #dc2626; transform: scale(1.08); box-shadow: 0 0 25px rgba(220, 38, 38, 0.8); }
 
     .status { text-align: center; font-size: 0.85rem; color: #9ca3af; height: 20px; margin-bottom: 10px; }
     textarea { width: 100%; height: 90px; background: #2a2a2a; border: 1px solid #444; border-radius: 8px; color: #fff; padding: 10px; resize: none; font-size: 0.95rem; }
@@ -83,7 +83,7 @@
     </div>
 
     <button id="micBtn" class="mic-btn">🎙️</button>
-    <div id="statusText" class="status">Mikrofon hazır</div>
+    <div id="statusText" class="status">Konuşmak için butona basılı tutun</div>
 
     <div class="input-group">
       <label for="rawInput">Metin (Sesli Konuşma veya Elle Giriş):</label>
@@ -143,68 +143,75 @@
     const apiKeyInput = document.getElementById('apiKey');
     const invoiceArea = document.getElementById('invoiceArea');
 
-    let isListeningManually = false;
+    let isRecording = false;
+    let tempTranscript = '';
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
       const recognition = new SpeechRecognition();
       recognition.lang = 'tr-TR';
-      recognition.continuous = true; // Kapanmaması için
+      recognition.continuous = true;
       recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
 
       recognition.onstart = () => {
+        isRecording = true;
         micBtn.classList.add('listening');
-        statusText.innerText = '🔴 Kesintisiz Dinleniyor... (Kapatmak için butona bas)';
+        statusText.innerText = '🔴 Dinleniyor... (Bırakınca ekler)';
       };
 
       recognition.onresult = (e) => {
-        let addedText = '';
-        // Sadece yeni söylenen kelimeleri yakala
         for (let i = e.resultIndex; i < e.results.length; i++) {
           if (e.results[i].isFinal) {
-            addedText += e.results[i][0].transcript + ' ';
+            tempTranscript += e.results[i][0].transcript + ' ';
           }
-        }
-        
-        // Yeni bir şey söylendiyse metin kutusunun sonuna ekle
-        if (addedText.trim() !== '') {
-          const currentText = rawInput.value.trim();
-          rawInput.value = currentText ? currentText + ' ' + addedText.trim() : addedText.trim();
         }
       };
 
-      // Sessizlik olduğunda tarayıcı "hata" verip durdurursa diye:
       recognition.onerror = (e) => {
-        console.log('Ses durumu:', e.error);
-        // Hata verse bile (örn: no-speech) onend fonksiyonu onu tekrar diriltecek!
+        console.log('Ses algılama durumu:', e.error);
       };
 
-      // Tarayıcı kendi kendine dinlemeyi keserse, SEN KESMEDİĞİN SÜRECE İNATLA GERİ AÇAR
       recognition.onend = () => {
-        if (isListeningManually) {
-          try {
-            recognition.start();
-          } catch (err) {
-            console.error('Yeniden başlatılamadı:', err);
-          }
-        } else {
-          micBtn.classList.remove('listening');
-          statusText.innerText = 'Mikrofon kapalı.';
+        isRecording = false;
+        micBtn.classList.remove('listening');
+        statusText.innerText = 'Konuşmak için basılı tutun';
+
+        if (tempTranscript.trim() !== '') {
+          const currentText = rawInput.value.trim();
+          rawInput.value = currentText ? currentText + ' ' + tempTranscript.trim() : tempTranscript.trim();
+          tempTranscript = '';
         }
       };
 
-      micBtn.addEventListener('click', () => {
-        if (isListeningManually) {
-          isListeningManually = false; // Kendi elinle kapattın
-          recognition.stop();
-        } else {
-          isListeningManually = true; // Kendi elinle açtın
+      const startSpeech = (e) => {
+        e.preventDefault();
+        if (!isRecording) {
+          tempTranscript = '';
           try {
             recognition.start();
-          } catch (e) {}
+          } catch (err) {}
         }
-      });
+      };
+
+      const stopSpeech = (e) => {
+        e.preventDefault();
+        if (isRecording) {
+          try {
+            recognition.stop();
+          } catch (err) {}
+        }
+      };
+
+      // Fare kontrolleri
+      micBtn.addEventListener('mousedown', startSpeech);
+      micBtn.addEventListener('mouseup', stopSpeech);
+      micBtn.addEventListener('mouseleave', stopSpeech);
+
+      // Dokunmatik ekran (Telefon/Tablet) kontrolleri
+      micBtn.addEventListener('touchstart', startSpeech, { passive: false });
+      micBtn.addEventListener('touchend', stopSpeech, { passive: false });
+      micBtn.addEventListener('touchcancel', stopSpeech, { passive: false });
+
     } else {
       statusText.innerText = 'Ses tanıma desteklenmiyor, metin kutusunu kullanabilirsiniz.';
       micBtn.disabled = true;
