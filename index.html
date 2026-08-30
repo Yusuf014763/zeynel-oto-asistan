@@ -57,6 +57,7 @@
     
     .signature-area { display: none; }
 
+    /* PROFESYONEL PDF / YAZDIRMA AYARLARI */
     @media print {
       body { background: white; padding: 0; margin: 0; }
       .container { background: white; box-shadow: none; padding: 0; max-width: 100%; }
@@ -83,7 +84,7 @@
     </div>
 
     <button id="micBtn" class="mic-btn">🎙️</button>
-    <div id="statusText" class="status">Başlatmak için butona tıklayın</div>
+    <div id="statusText" class="status">Mikrofon hazır</div>
 
     <div class="input-group">
       <label for="rawInput">Metin (Sesli Konuşma veya Elle Giriş):</label>
@@ -143,7 +144,7 @@
     const apiKeyInput = document.getElementById('apiKey');
     const invoiceArea = document.getElementById('invoiceArea');
 
-    let isListening = false;
+    let isListeningManually = false;
     let baseText = '';
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -151,50 +152,45 @@
       const recognition = new SpeechRecognition();
       recognition.lang = 'tr-TR';
       recognition.continuous = true;
-      recognition.interimResults = true; // Konuşurken canlı olarak yazması için
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1; // EKLENDİ: Ses motorunun kafasına göre uyduruk kelime üretmesini engeller.
 
       recognition.onstart = () => {
         micBtn.classList.add('listening');
-        statusText.innerText = '🔴 Canlı Dinleniyor... (Durdurmak için tekrar tıklayın)';
-      };
-
-      recognition.onresult = (e) => {
-        let liveTranscript = '';
-        for (let i = 0; i < e.results.length; i++) {
-          liveTranscript += e.results[i][0].transcript + ' ';
-        }
-        
-        // Önceki yazılanların üzerine canlı konuşulanı ekle
-        rawInput.value = baseText ? baseText + ' ' + liveTranscript.trim() : liveTranscript.trim();
-      };
-
-      recognition.onerror = (e) => {
-        console.log('Ses durumu:', e.error);
+        statusText.innerText = 'Dinliyor... (Durdurmak için butona bas)';
       };
 
       recognition.onend = () => {
-        if (isListening) {
-          // Sessizlik zaman aşımı olursa mevcut metni kaydet ve dinlemeye devam et
-          baseText = rawInput.value.trim();
+        if (isListeningManually) {
+          baseText = rawInput.value;
           try {
             recognition.start();
-          } catch (err) {}
+          } catch (e) {
+            console.error('Mikrofon tekrar başlatılamadı:', e);
+          }
         } else {
           micBtn.classList.remove('listening');
-          statusText.innerText = 'Mikrofon kapalı. Konuşmak için tıklayın.';
+          statusText.innerText = 'Mikrofon kapandı';
         }
       };
 
+      recognition.onresult = (e) => {
+        let sessionText = '';
+        for (let i = 0; i < e.results.length; i++) {
+          sessionText += e.results[i][0].transcript + ' ';
+        }
+        const fullText = (baseText ? baseText + ' ' : '') + sessionText;
+        rawInput.value = fullText.trim();
+      };
+
       micBtn.addEventListener('click', () => {
-        if (isListening) {
-          isListening = false;
+        if (isListeningManually) {
+          isListeningManually = false;
           recognition.stop();
         } else {
-          isListening = true;
-          baseText = rawInput.value.trim(); // Varsa önceden yazılanı koru
-          try {
-            recognition.start();
-          } catch (e) {}
+          isListeningManually = true;
+          baseText = rawInput.value;
+          recognition.start();
         }
       });
     } else {
@@ -212,10 +208,11 @@
       processBtn.disabled = true;
       processBtn.innerText = 'Yapay Zeka Çözümlüyor...';
 
+      // EKLENDİ: Gemini'ye saçma sapan duyulan kelimeleri (yanlış çevirileri) toparlaması için ÇOK KESİN bir emir verildi.
       const systemPrompt = `Sen profesyonel bir oto sanayi asistanısın. Görevin, ses tanıma sisteminden gelen metni analiz edip kusursuz bir faturaya çevirmektir.
 
 Kurallar:
-1. YANLIŞ ÇEVİRİLERİ DÜZELT (ÇOK ÖNEMLİ): Cihazın mikrofonu sanayi gürültüsünde kelimeleri çok saçma duyabilir. Eğer metinde anlamsız kelimeler varsa, bunu oto tamir jargonuna göre akıl yürüterek düzelt. (Örn: "tire ger" -> Triger, "baskı falan da" -> Baskı balata).
+1. YANLIŞ ÇEVİRİLERİ DÜZELT (ÇOK ÖNEMLİ): Cihazın mikrofonu sanayi gürültüsünde kelimeleri çok saçma duyabilir. Eğer metinde anlamsız kelimeler varsa, bunu oto tamir jargonuna göre akıl yürüterek düzelt. (Örn: "tire ger" duyduysa -> Triger, "baskı falan da" -> Baskı balata, "not mili" -> Rot mili gibi). Ses motorunun hatalarını tolere et, mantıklı parçaya çevir.
 2. Matematik ve Son Düzeltmeler: Eğer kullanıcı "işçiliğe 2000 daha ekle", "işçilik 8000 yaz" veya "şunu şu kadar yap" gibi sonradan fiyat düzeltmesi yaparsa, SADECE bu son talimatı uygula ve NİHAİ RAKAMI yaz. Basit matematiği doğru yap.
 3. Sadece İsim: Parça isimlerini kısa ve net yaz.
 4. İşçilik: Tüm montaj, onarım ve el emeği ifadelerini sadece "Mekanik İşçilik" olarak tek bir kalemde ve tek bir toplam fiyatla yaz.
@@ -250,6 +247,7 @@ Kurallar:
         document.getElementById('docDate').innerText = new Date().toLocaleDateString('tr-TR');
         document.getElementById('docNo').innerText = Math.floor(1000 + Math.random() * 9000);
 
+        // İŞÇİLİĞİ EN ALTA SABİTLEME
         parsed.kalemler.sort((a, b) => {
           if (a.ad === 'Mekanik İşçilik') return 1;
           if (b.ad === 'Mekanik İşçilik') return -1;
