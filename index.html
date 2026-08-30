@@ -57,7 +57,6 @@
     
     .signature-area { display: none; }
 
-    /* PROFESYONEL PDF / YAZDIRMA AYARLARI */
     @media print {
       body { background: white; padding: 0; margin: 0; }
       .container { background: white; box-shadow: none; padding: 0; max-width: 100%; }
@@ -145,52 +144,65 @@
     const invoiceArea = document.getElementById('invoiceArea');
 
     let isListeningManually = false;
-    let baseText = '';
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
       const recognition = new SpeechRecognition();
       recognition.lang = 'tr-TR';
-      recognition.continuous = true;
+      recognition.continuous = true; // Kapanmaması için
       recognition.interimResults = false;
-      recognition.maxAlternatives = 1; // EKLENDİ: Ses motorunun kafasına göre uyduruk kelime üretmesini engeller.
+      recognition.maxAlternatives = 1;
 
       recognition.onstart = () => {
         micBtn.classList.add('listening');
-        statusText.innerText = 'Dinliyor... (Durdurmak için butona bas)';
-      };
-
-      recognition.onend = () => {
-        if (isListeningManually) {
-          baseText = rawInput.value;
-          try {
-            recognition.start();
-          } catch (e) {
-            console.error('Mikrofon tekrar başlatılamadı:', e);
-          }
-        } else {
-          micBtn.classList.remove('listening');
-          statusText.innerText = 'Mikrofon kapandı';
-        }
+        statusText.innerText = '🔴 Kesintisiz Dinleniyor... (Kapatmak için butona bas)';
       };
 
       recognition.onresult = (e) => {
-        let sessionText = '';
-        for (let i = 0; i < e.results.length; i++) {
-          sessionText += e.results[i][0].transcript + ' ';
+        let addedText = '';
+        // Sadece yeni söylenen kelimeleri yakala
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) {
+            addedText += e.results[i][0].transcript + ' ';
+          }
         }
-        const fullText = (baseText ? baseText + ' ' : '') + sessionText;
-        rawInput.value = fullText.trim();
+        
+        // Yeni bir şey söylendiyse metin kutusunun sonuna ekle
+        if (addedText.trim() !== '') {
+          const currentText = rawInput.value.trim();
+          rawInput.value = currentText ? currentText + ' ' + addedText.trim() : addedText.trim();
+        }
+      };
+
+      // Sessizlik olduğunda tarayıcı "hata" verip durdurursa diye:
+      recognition.onerror = (e) => {
+        console.log('Ses durumu:', e.error);
+        // Hata verse bile (örn: no-speech) onend fonksiyonu onu tekrar diriltecek!
+      };
+
+      // Tarayıcı kendi kendine dinlemeyi keserse, SEN KESMEDİĞİN SÜRECE İNATLA GERİ AÇAR
+      recognition.onend = () => {
+        if (isListeningManually) {
+          try {
+            recognition.start();
+          } catch (err) {
+            console.error('Yeniden başlatılamadı:', err);
+          }
+        } else {
+          micBtn.classList.remove('listening');
+          statusText.innerText = 'Mikrofon kapalı.';
+        }
       };
 
       micBtn.addEventListener('click', () => {
         if (isListeningManually) {
-          isListeningManually = false;
+          isListeningManually = false; // Kendi elinle kapattın
           recognition.stop();
         } else {
-          isListeningManually = true;
-          baseText = rawInput.value;
-          recognition.start();
+          isListeningManually = true; // Kendi elinle açtın
+          try {
+            recognition.start();
+          } catch (e) {}
         }
       });
     } else {
@@ -208,11 +220,10 @@
       processBtn.disabled = true;
       processBtn.innerText = 'Yapay Zeka Çözümlüyor...';
 
-      // EKLENDİ: Gemini'ye saçma sapan duyulan kelimeleri (yanlış çevirileri) toparlaması için ÇOK KESİN bir emir verildi.
       const systemPrompt = `Sen profesyonel bir oto sanayi asistanısın. Görevin, ses tanıma sisteminden gelen metni analiz edip kusursuz bir faturaya çevirmektir.
 
 Kurallar:
-1. YANLIŞ ÇEVİRİLERİ DÜZELT (ÇOK ÖNEMLİ): Cihazın mikrofonu sanayi gürültüsünde kelimeleri çok saçma duyabilir. Eğer metinde anlamsız kelimeler varsa, bunu oto tamir jargonuna göre akıl yürüterek düzelt. (Örn: "tire ger" duyduysa -> Triger, "baskı falan da" -> Baskı balata, "not mili" -> Rot mili gibi). Ses motorunun hatalarını tolere et, mantıklı parçaya çevir.
+1. YANLIŞ ÇEVİRİLERİ DÜZELT (ÇOK ÖNEMLİ): Cihazın mikrofonu sanayi gürültüsünde kelimeleri çok saçma duyabilir. Eğer metinde anlamsız kelimeler varsa, bunu oto tamir jargonuna göre akıl yürüterek düzelt. (Örn: "tire ger" -> Triger, "baskı falan da" -> Baskı balata).
 2. Matematik ve Son Düzeltmeler: Eğer kullanıcı "işçiliğe 2000 daha ekle", "işçilik 8000 yaz" veya "şunu şu kadar yap" gibi sonradan fiyat düzeltmesi yaparsa, SADECE bu son talimatı uygula ve NİHAİ RAKAMI yaz. Basit matematiği doğru yap.
 3. Sadece İsim: Parça isimlerini kısa ve net yaz.
 4. İşçilik: Tüm montaj, onarım ve el emeği ifadelerini sadece "Mekanik İşçilik" olarak tek bir kalemde ve tek bir toplam fiyatla yaz.
@@ -247,7 +258,6 @@ Kurallar:
         document.getElementById('docDate').innerText = new Date().toLocaleDateString('tr-TR');
         document.getElementById('docNo').innerText = Math.floor(1000 + Math.random() * 9000);
 
-        // İŞÇİLİĞİ EN ALTA SABİTLEME
         parsed.kalemler.sort((a, b) => {
           if (a.ad === 'Mekanik İşçilik') return 1;
           if (b.ad === 'Mekanik İşçilik') return -1;
