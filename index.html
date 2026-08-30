@@ -130,26 +130,54 @@
     const apiKeyInput = document.getElementById('apiKey');
     const invoiceArea = document.getElementById('invoiceArea');
 
+    let isListeningManually = false;
+    let baseText = '';
+
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
       const recognition = new SpeechRecognition();
       recognition.lang = 'tr-TR';
       recognition.continuous = true;
-      // Mobil cihazlarda çift yazmayı önlemek için interimResults false yapıldı
       recognition.interimResults = false;
 
-      recognition.onstart = () => { micBtn.classList.add('listening'); statusText.innerText = 'Dinliyor...'; };
-      recognition.onend = () => { micBtn.classList.remove('listening'); statusText.innerText = 'Mikrofon kapandı'; };
-      recognition.onresult = (e) => {
-        let text = '';
-        for (let i = 0; i < e.results.length; i++) {
-          text += e.results[i][0].transcript + ' ';
-        }
-        rawInput.value = text.trim();
+      recognition.onstart = () => {
+        micBtn.classList.add('listening');
+        statusText.innerText = 'Dinliyor... (Durdurmak için butona bas)';
       };
+
+      recognition.onend = () => {
+        // Sessizlikten kapandıysa ve sen elle kapatmadıysan tekrar otomatik başlat
+        if (isListeningManually) {
+          baseText = rawInput.value;
+          try {
+            recognition.start();
+          } catch (e) {
+            console.error('Mikrofon tekrar başlatılamadı:', e);
+          }
+        } else {
+          micBtn.classList.remove('listening');
+          statusText.innerText = 'Mikrofon kapandı';
+        }
+      };
+
+      recognition.onresult = (e) => {
+        let sessionText = '';
+        for (let i = 0; i < e.results.length; i++) {
+          sessionText += e.results[i][0].transcript + ' ';
+        }
+        const fullText = (baseText ? baseText + ' ' : '') + sessionText;
+        rawInput.value = fullText.trim();
+      };
+
       micBtn.addEventListener('click', () => {
-        if (micBtn.classList.contains('listening')) recognition.stop();
-        else recognition.start();
+        if (isListeningManually) {
+          isListeningManually = false;
+          recognition.stop();
+        } else {
+          isListeningManually = true;
+          baseText = rawInput.value;
+          recognition.start();
+        }
       });
     } else {
       statusText.innerText = 'Ses tanıma desteklenmiyor, metin kutusunu kullanabilirsiniz.';
@@ -221,11 +249,10 @@ Eğer müşteri bir parçanın miktarını belirtmişse (örn: 2 adet, 3 litre) 
         const vat = subTotal * 0.20;
         const grandTotalVatInclusive = subTotal + vat;
 
-        // Hesaplamaların ekrana basılması
         document.getElementById('subTotal').innerText = `${subTotal.toLocaleString('tr-TR')} ₺`;
         document.getElementById('vatTotal').innerText = `${vat.toLocaleString('tr-TR')} ₺`;
-        document.getElementById('grandTotal').innerText = `${subTotal.toLocaleString('tr-TR')} ₺`; // Genel Toplam KDV Hariç
-        document.getElementById('vatInclusiveTotal').innerText = `${grandTotalVatInclusive.toLocaleString('tr-TR')} ₺`; // Küçük KDV Dahil Tutar
+        document.getElementById('grandTotal').innerText = `${subTotal.toLocaleString('tr-TR')} ₺`;
+        document.getElementById('vatInclusiveTotal').innerText = `${grandTotalVatInclusive.toLocaleString('tr-TR')} ₺`;
 
         const waText = encodeURIComponent(`Merhaba, aracınız için hazırlanan teklif özeti:\nToplam Tutar (KDV Hariç): ${subTotal.toLocaleString('tr-TR')} ₺\nKDV Dahil Toplam: ${grandTotalVatInclusive.toLocaleString('tr-TR')} ₺`);
         document.getElementById('waBtn').href = `https://wa.me/?text=${waText}`;
