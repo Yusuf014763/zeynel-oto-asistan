@@ -146,7 +146,6 @@
       };
 
       recognition.onend = () => {
-        // Sessizlikten kapandıysa ve sen elle kapatmadıysan tekrar otomatik başlat
         if (isListeningManually) {
           baseText = rawInput.value;
           try {
@@ -194,12 +193,15 @@
       processBtn.disabled = true;
       processBtn.innerText = 'Yapay Zeka Çözümlüyor...';
 
-      const systemPrompt = `Görevin oto tamir listesini analiz edip JSON formatında çıktı vermektir.
-Bozuk sesli kelimeleri oto tamir terimlerine düzelt ancak kelimenin aslına sadık kal (örn "ön balada" -> "Ön Balata", gereksiz yere "Seti" veya ekstra takı ekleme).
-Tüm işçilik/el emeği ifadelerini ürün adı olarak SADECE "Mekanik İşçilik", tip olarak ise "İşçilik" şeklinde tanımla.
-Eğer müşteri bir parçanın miktarını belirtmişse (örn: 2 adet, 3 litre) bunu 'miktar' alanına yaz, belirtmemişse standart 1 kabul et.
-'birim_fiyat' kısmına tek bir parçanın fiyatını yaz, 'toplam_fiyat' kısmına ise (miktar * birim_fiyat) sonucunu yaz.
-Çıktı SADECE şu formatta olmalı:
+      const systemPrompt = `Görevin, telefonun ses tanıma sisteminden gelen bozuk, yanlış anlaşılmış veya rastgele yazılmış metinleri temizleyip tamir faturasına dönüştürmektir.
+
+Kurallar:
+1. Ses Tanıma Hatalarını Temizle: Ses dönüştürücünün yanlış yazdığı saçma kelimeleri, gürültüden oluşan rastgele harfleri göz ardı et. Yakın okunuştaki kelimeleri doğru oto tamir terimine çevir (Örn: "ön balada" -> "Ön Balata").
+2. Temiz Parça Adları: Parça isimlerini uzatmadan, ekstra yorum veya açıklama eklemeden sade yaz.
+3. İşçilik: Tüm işçilik ve montaj ifadelerini SADECE "Mekanik İşçilik" (tip: "İşçilik") yap. Miktar belirtilmediyse standart 1 kabul et.
+4. Sıralama: İşçiliği en son eleman yap.
+
+Çıktı SADECE şu formatta olmalıdır:
 {
   "kalemler": [
     {"ad": "Ön Balata", "tip": "Parça", "miktar": 1, "birim_fiyat": 1500, "toplam_fiyat": 1500},
@@ -228,6 +230,12 @@ Eğer müşteri bir parçanın miktarını belirtmişse (örn: 2 adet, 3 litre) 
 
         document.getElementById('docDate').innerText = new Date().toLocaleDateString('tr-TR');
         document.getElementById('docNo').innerText = Math.floor(1000 + Math.random() * 9000);
+
+        parsed.kalemler.sort((a, b) => {
+          if (a.tip === 'İşçilik' || a.ad === 'Mekanik İşçilik') return 1;
+          if (b.tip === 'İşçilik' || b.ad === 'Mekanik İşçilik') return -1;
+          return 0;
+        });
 
         const tbody = document.getElementById('invoiceItems');
         tbody.innerHTML = '';
