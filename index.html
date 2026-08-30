@@ -46,9 +46,10 @@
     .text-center { text-align: center; }
     .text-right { text-align: right; }
     
-    .summary-box { width: 50%; margin-left: auto; margin-top: 10px; font-size: 0.9rem; }
+    .summary-box { width: 60%; margin-left: auto; margin-top: 10px; font-size: 0.9rem; }
     .summary-row { display: flex; justify-content: space-between; padding: 4px 0; }
     .summary-row.grand-total { font-weight: bold; font-size: 1.1rem; border-top: 2px solid #000; padding-top: 8px; color: #1e3a8a; }
+    .vat-inclusive-row { display: flex; justify-content: flex-end; gap: 4px; font-size: 0.78rem; color: #666; margin-top: 2px; }
 
     .action-buttons { display: flex; gap: 10px; margin-top: 20px; }
     .btn-print { flex: 1; padding: 12px; background: #2563eb; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
@@ -110,7 +111,8 @@
       <div class="summary-box">
         <div class="summary-row"><span>Ara Toplam:</span> <span id="subTotal">0 ₺</span></div>
         <div class="summary-row"><span>KDV (%20):</span> <span id="vatTotal">0 ₺</span></div>
-        <div class="summary-row grand-total"><span>Genel Toplam:</span> <span id="grandTotal">0 ₺</span></div>
+        <div class="summary-row grand-total"><span>Genel Toplam (KDV Hariç):</span> <span id="grandTotal">0 ₺</span></div>
+        <div class="vat-inclusive-row"><span>(KDV Dahil Toplam:</span> <span id="vatInclusiveTotal">0 ₺</span><span>)</span></div>
       </div>
 
       <div class="action-buttons">
@@ -133,13 +135,16 @@
       const recognition = new SpeechRecognition();
       recognition.lang = 'tr-TR';
       recognition.continuous = true;
-      recognition.interimResults = true;
+      // Mobil cihazlarda çift yazmayı önlemek için interimResults false yapıldı
+      recognition.interimResults = false;
 
       recognition.onstart = () => { micBtn.classList.add('listening'); statusText.innerText = 'Dinliyor...'; };
       recognition.onend = () => { micBtn.classList.remove('listening'); statusText.innerText = 'Mikrofon kapandı'; };
       recognition.onresult = (e) => {
         let text = '';
-        for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript + ' ';
+        for (let i = 0; i < e.results.length; i++) {
+          text += e.results[i][0].transcript + ' ';
+        }
         rawInput.value = text.trim();
       };
       micBtn.addEventListener('click', () => {
@@ -214,13 +219,15 @@ Eğer müşteri bir parçanın miktarını belirtmişse (örn: 2 adet, 3 litre) 
         });
 
         const vat = subTotal * 0.20;
-        const grandTotal = subTotal + vat;
+        const grandTotalVatInclusive = subTotal + vat;
 
+        // Hesaplamaların ekrana basılması
         document.getElementById('subTotal').innerText = `${subTotal.toLocaleString('tr-TR')} ₺`;
         document.getElementById('vatTotal').innerText = `${vat.toLocaleString('tr-TR')} ₺`;
-        document.getElementById('grandTotal').innerText = `${grandTotal.toLocaleString('tr-TR')} ₺`;
+        document.getElementById('grandTotal').innerText = `${subTotal.toLocaleString('tr-TR')} ₺`; // Genel Toplam KDV Hariç
+        document.getElementById('vatInclusiveTotal').innerText = `${grandTotalVatInclusive.toLocaleString('tr-TR')} ₺`; // Küçük KDV Dahil Tutar
 
-        const waText = encodeURIComponent(`Merhaba, aracınız için hazırlanan teklif özeti:\nToplam Tutar: ${grandTotal.toLocaleString('tr-TR')} ₺ (KDV Dahil)`);
+        const waText = encodeURIComponent(`Merhaba, aracınız için hazırlanan teklif özeti:\nToplam Tutar (KDV Hariç): ${subTotal.toLocaleString('tr-TR')} ₺\nKDV Dahil Toplam: ${grandTotalVatInclusive.toLocaleString('tr-TR')} ₺`);
         document.getElementById('waBtn').href = `https://wa.me/?text=${waText}`;
 
         invoiceArea.style.display = 'block';
