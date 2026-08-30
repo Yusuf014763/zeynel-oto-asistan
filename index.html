@@ -54,12 +54,22 @@
     .action-buttons { display: flex; gap: 10px; margin-top: 20px; }
     .btn-print { flex: 1; padding: 12px; background: #2563eb; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
     .btn-whatsapp { flex: 1; padding: 12px; background: #25d366; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; text-decoration: none; text-align: center; display: block; }
+    
+    .signature-area { display: none; }
 
+    /* PROFESYONEL PDF / YAZDIRMA AYARLARI */
     @media print {
-      body * { visibility: hidden; }
-      #invoiceArea, #invoiceArea * { visibility: visible; }
-      #invoiceArea { position: absolute; left: 0; top: 0; width: 100%; padding: 0; box-shadow: none; }
+      body { background: white; padding: 0; margin: 0; }
+      .container { background: white; box-shadow: none; padding: 0; max-width: 100%; }
+      .container > *:not(#invoiceArea) { display: none; }
+      #invoiceArea { display: block; position: static; padding: 20px; width: 100%; }
+      .shop-title { color: #1e3a8a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 1.8rem; }
+      th { background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-weight: bold; }
+      .summary-box { border: 1px solid #ccc; padding: 15px; border-radius: 8px; margin-top: 30px; }
       .action-buttons { display: none; }
+      
+      .signature-area { display: flex; justify-content: space-between; margin-top: 80px; }
+      .signature-box { width: 40%; text-align: center; border-top: 1px solid #000; padding-top: 10px; font-weight: bold; font-size: 0.95rem; }
     }
   </style>
 </head>
@@ -99,7 +109,6 @@
         <thead>
           <tr>
             <th>AÇIKLAMA / PARÇA</th>
-            <th>TİP</th>
             <th class="text-center">MİKTAR</th>
             <th class="text-right">BİRİM FİYAT</th>
             <th class="text-right">TOPLAM</th>
@@ -113,6 +122,11 @@
         <div class="summary-row"><span>KDV (%20):</span> <span id="vatTotal">0 ₺</span></div>
         <div class="summary-row grand-total"><span>Genel Toplam (KDV Hariç):</span> <span id="grandTotal">0 ₺</span></div>
         <div class="vat-inclusive-row"><span>(KDV Dahil Toplam:</span> <span id="vatInclusiveTotal">0 ₺</span><span>)</span></div>
+      </div>
+
+      <div class="signature-area">
+        <div class="signature-box">Müşteri İmzası</div>
+        <div class="signature-box">Zeynel Oto Yetkilisi</div>
       </div>
 
       <div class="action-buttons">
@@ -193,20 +207,21 @@
       processBtn.disabled = true;
       processBtn.innerText = 'Yapay Zeka Çözümlüyor...';
 
-      const systemPrompt = `Görevin, telefonun ses tanıma sisteminden gelen bozuk, yanlış anlaşılmış veya rastgele yazılmış metinleri temizleyip tamir faturasına dönüştürmektir.
+      // YENİ AKILLI KOMUT: Yanlış anlaşılan kelimeleri oto sanayi jargonuna göre toparlar, TİP sormaz.
+      const systemPrompt = `Sen profesyonel bir oto sanayi asistanısın. Görevin, ses tanıma sisteminden gelen bozuk, hatalı veya eksik metinleri kusursuz bir faturaya çevirmektir.
 
 Kurallar:
-1. Ses Tanıma Hatalarını Temizle: Ses dönüştürücünün yanlış yazdığı saçma kelimeleri, gürültüden oluşan rastgele harfleri göz ardı et. Yakın okunuştaki kelimeleri doğru oto tamir terimine çevir (Örn: "ön balada" -> "Ön Balata").
-2. Temiz Parça Adları: Parça isimlerini uzatmadan, ekstra yorum veya açıklama eklemeden sade yaz.
-3. İşçilik: Tüm işçilik ve montaj ifadelerini SADECE "Mekanik İşçilik" (tip: "İşçilik") yap. Miktar belirtilmediyse standart 1 kabul et.
-4. Sıralama: İşçiliği en son eleman yap.
+1. Söyleneni Anla: Ses motorunun yanlış duyduğu kelimeleri oto tamir jargonuna göre düzelt (Örn: "ön balada" -> Ön Balata, "tirger" -> Triger).
+2. Sadece İsim: Parça isimlerini kısa ve net yaz. Ekstra açıklama veya gereksiz takı ekleme.
+3. İşçilik: Tüm montaj, onarım ve el emeği ifadelerini sadece "Mekanik İşçilik" olarak adlandır.
+4. Miktar: Miktar belirtilmemişse standart 1 kabul et.
 
-Çıktı SADECE şu formatta olmalıdır:
+Çıktı SADECE şu JSON formatında olmalıdır:
 {
   "kalemler": [
-    {"ad": "Ön Balata", "tip": "Parça", "miktar": 1, "birim_fiyat": 1500, "toplam_fiyat": 1500},
-    {"ad": "Rot Başı", "tip": "Parça", "miktar": 2, "birim_fiyat": 400, "toplam_fiyat": 800},
-    {"ad": "Mekanik İşçilik", "tip": "İşçilik", "miktar": 1, "birim_fiyat": 500, "toplam_fiyat": 500}
+    {"ad": "Ön Balata", "miktar": 1, "birim_fiyat": 1500, "toplam_fiyat": 1500},
+    {"ad": "Rot Başı", "miktar": 2, "birim_fiyat": 400, "toplam_fiyat": 800},
+    {"ad": "Mekanik İşçilik", "miktar": 1, "birim_fiyat": 500, "toplam_fiyat": 500}
   ]
 }`;
 
@@ -231,9 +246,10 @@ Kurallar:
         document.getElementById('docDate').innerText = new Date().toLocaleDateString('tr-TR');
         document.getElementById('docNo').innerText = Math.floor(1000 + Math.random() * 9000);
 
+        // İŞÇİLİĞİ EN ALTA SABİTLEME
         parsed.kalemler.sort((a, b) => {
-          if (a.tip === 'İşçilik' || a.ad === 'Mekanik İşçilik') return 1;
-          if (b.tip === 'İşçilik' || b.ad === 'Mekanik İşçilik') return -1;
+          if (a.ad === 'Mekanik İşçilik') return 1;
+          if (b.ad === 'Mekanik İşçilik') return -1;
           return 0;
         });
 
@@ -246,7 +262,6 @@ Kurallar:
           tbody.innerHTML += `
             <tr>
               <td><strong>${item.ad}</strong></td>
-              <td>${item.tip}</td>
               <td class="text-center">${item.miktar} Adet</td>
               <td class="text-right">${item.birim_fiyat.toLocaleString('tr-TR')} ₺</td>
               <td class="text-right">${item.toplam_fiyat.toLocaleString('tr-TR')} ₺</td>
