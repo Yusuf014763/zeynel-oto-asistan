@@ -83,7 +83,7 @@
     </div>
 
     <button id="micBtn" class="mic-btn">🎙️</button>
-    <div id="statusText" class="status">Konuşmak için butona basılı tutun</div>
+    <div id="statusText" class="status">Konuşmak için basılı tutun</div>
 
     <div class="input-group">
       <label for="rawInput">Metin (Sesli Konuşma veya Elle Giriş):</label>
@@ -143,8 +143,8 @@
     const apiKeyInput = document.getElementById('apiKey');
     const invoiceArea = document.getElementById('invoiceArea');
 
-    let isRecording = false;
-    let tempTranscript = '';
+    let isFingerDown = false; // Parmağın basılı olup olmadığını takip eder
+    let sessionTranscript = ''; // Tek bir basılı tutma seansında biriken tüm kelimeler
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
@@ -154,39 +154,46 @@
       recognition.interimResults = false;
 
       recognition.onstart = () => {
-        isRecording = true;
         micBtn.classList.add('listening');
-        statusText.innerText = '🔴 Dinleniyor... (Bırakınca ekler)';
+        statusText.innerText = '🔴 Dinleniyor... (Parmağını bırakınca ekler)';
       };
 
       recognition.onresult = (e) => {
         for (let i = e.resultIndex; i < e.results.length; i++) {
           if (e.results[i].isFinal) {
-            tempTranscript += e.results[i][0].transcript + ' ';
+            sessionTranscript += e.results[i][0].transcript + ' ';
           }
         }
       };
 
       recognition.onerror = (e) => {
-        console.log('Ses algılama durumu:', e.error);
+        console.log('Ses hatası/durumu:', e.error);
       };
 
       recognition.onend = () => {
-        isRecording = false;
-        micBtn.classList.remove('listening');
-        statusText.innerText = 'Konuşmak için basılı tutun';
+        // Eğer tarayıcı sessizlikten dolayı kapattıysa AMA parmağın HÂLÂ basılıysa:
+        if (isFingerDown) {
+          try {
+            recognition.start(); // Anında tekrar başlat!
+          } catch (err) {}
+        } else {
+          // Parmağını gerçekten ekrandan kaldırdıysan bitir ve metni ekle:
+          micBtn.classList.remove('listening');
+          statusText.innerText = 'Konuşmak için basılı tutun';
 
-        if (tempTranscript.trim() !== '') {
-          const currentText = rawInput.value.trim();
-          rawInput.value = currentText ? currentText + ' ' + tempTranscript.trim() : tempTranscript.trim();
-          tempTranscript = '';
+          if (sessionTranscript.trim() !== '') {
+            const currentText = rawInput.value.trim();
+            rawInput.value = currentText ? currentText + ' ' + sessionTranscript.trim() : sessionTranscript.trim();
+            sessionTranscript = '';
+          }
         }
       };
 
       const startSpeech = (e) => {
         e.preventDefault();
-        if (!isRecording) {
-          tempTranscript = '';
+        if (!isFingerDown) {
+          isFingerDown = true;
+          sessionTranscript = '';
           try {
             recognition.start();
           } catch (err) {}
@@ -195,7 +202,8 @@
 
       const stopSpeech = (e) => {
         e.preventDefault();
-        if (isRecording) {
+        if (isFingerDown) {
+          isFingerDown = false;
           try {
             recognition.stop();
           } catch (err) {}
@@ -207,7 +215,7 @@
       micBtn.addEventListener('mouseup', stopSpeech);
       micBtn.addEventListener('mouseleave', stopSpeech);
 
-      // Dokunmatik ekran (Telefon/Tablet) kontrolleri
+      // Dokunmatik ekran (Mobil) kontrolleri
       micBtn.addEventListener('touchstart', startSpeech, { passive: false });
       micBtn.addEventListener('touchend', stopSpeech, { passive: false });
       micBtn.addEventListener('touchcancel', stopSpeech, { passive: false });
